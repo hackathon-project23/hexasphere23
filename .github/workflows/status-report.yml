@@ -69,8 +69,8 @@ jobs:
             echo
             echo "## Latest CI runs"
             echo
-            gh run list --limit 8 --json displayTitle,status,conclusion,headBranch,createdAt \
-              --jq '.[] | "- \(.conclusion // .status) · \(.headBranch) · \(.displayTitle)"' 2>/dev/null \
+            gh run list --limit 8 --json displayTitle,status,conclusion,headBranch > /tmp/runs.json 2>/dev/null || echo '[]' > /tmp/runs.json
+            jq -r '.[] | "- \(.conclusion // .status) · \(.headBranch) · \(.displayTitle)"' /tmp/runs.json 2>/dev/null \
               || echo "- unavailable"
             echo
             echo "## Live endpoints"
