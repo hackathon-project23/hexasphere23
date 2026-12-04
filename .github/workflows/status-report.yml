@@ -29,12 +29,17 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
       FRONTEND_URL: ${{ vars.FRONTEND_URL }}
     steps:
+      # gh needs repository context; without a checkout it fails with
+      # "fatal: not a git repository".
+      - uses: actions/checkout@v4
+
       - name: Gather and write report
         shell: bash
         run: |
