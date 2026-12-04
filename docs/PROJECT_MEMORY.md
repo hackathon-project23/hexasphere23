@@ -76,7 +76,7 @@ Conditional — implement only if the problem statement requires it. If used, re
 
 | Layer | Platform | Status |
 | --- | --- | --- |
-| Source control | GitHub `hackathon-project23/hexasphere23` | Connected, private, admin access |
+| Source control | GitHub `hackathon-project23/hexasphere23` | Public repo; `main` protected, auto-merge on |
 | Backend/API | Render, workspace `My Workspace` | MCP authenticated, no services yet |
 | Frontend/edge | Cloudflare | MCP pending OAuth, no projects yet |
 
@@ -124,6 +124,9 @@ None yet — no application code exists.
 | D-007 | Platform-native deploys, Actions gates and verifies | Actions-driven deploys plus native Git integration would deploy twice | Accepted |
 | D-008 | Stack-agnostic CI that activates on manifest detection | No stack chosen yet; avoids false green and workflow rewrites | Accepted |
 | D-009 | Monitoring opens a single tracking issue, retry cap of 2 | Prevents issue spam and endless retry loops | Accepted |
+| D-010 | Repository changed from private to public | Private free repos cannot enforce rulesets or branch protection | Accepted |
+| D-011 | Protect `main`: PR required, required checks, no force push | Keeps `main` stable and makes auto-merge safe | Accepted |
+| D-012 | Auto-merge enabled; squash merges | Turns green checks into an automatic merge without human glue | Accepted |
 
 ## 16. Pending decisions
 

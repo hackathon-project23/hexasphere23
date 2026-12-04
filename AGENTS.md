@@ -47,6 +47,9 @@ If these conflict, stop and ask. Never silently pick one.
 ## 4. Repository workflow
 
 - `main` stays stable and deployable.
+- `main` is protected: pull requests are required, `CI result` and `Secret scan (gitleaks)`
+  must pass, and the branch must be up to date before merging. Auto-merge (squash) is
+  enabled, so a green PR merges without manual steps.
 - Work on feature branches: `feature/<area>`, `fix/<area>`, `chore/<area>`.
 - Commit in small, meaningful units with imperative messages.
 - Do not commit secrets, `.env` files, local databases, build output, caches, or virtual
