@@ -78,7 +78,7 @@ Conditional — implement only if the problem statement requires it. If used, re
 | --- | --- | --- |
 | Source control | GitHub `hackathon-project23/hexasphere23` | Public repo; `main` protected, auto-merge on |
 | Backend/API | Render, workspace `My Workspace` | MCP authenticated, no services yet |
-| Frontend/edge | Cloudflare | MCP pending OAuth, no projects yet |
+| Frontend/edge | Cloudflare | GitHub App has repo access; MCP connected (read scopes); no projects yet |
 
 Pipeline: feature branch → PR → tests/build → merge → platform auto-deploy → live verification.
 
@@ -127,6 +127,7 @@ None yet — no application code exists.
 | D-010 | Repository changed from private to public | Private free repos cannot enforce rulesets or branch protection | Accepted |
 | D-011 | Protect `main`: PR required, required checks, no force push | Keeps `main` stable and makes auto-merge safe | Accepted |
 | D-012 | Auto-merge enabled; squash merges | Turns green checks into an automatic merge without human glue | Accepted |
+| D-013 | Cloudflare deploys via Git integration, not the MCP token | MCP OAuth is read-only and cannot create or deploy; the GitHub App already has repo access | Accepted |
 
 ## 16. Pending decisions
 

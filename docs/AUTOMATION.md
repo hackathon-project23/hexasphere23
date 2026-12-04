@@ -81,6 +81,12 @@ merge to deploy twice.
   Cloudflare builds in the cloud, which matters because local Wrangler is unreliable on
   this Windows 10 host and WSL has no distribution installed.
 
+  The `cloudflare-workers-and-pages` GitHub App is installed with access to this repository,
+  so the Git connection needs no extra token. The Cloudflare MCP server is connected but was
+  authorised with read-only scopes (`user:read`, `account:read`): it can inspect, not create
+  or deploy. Creating the project is therefore a one-time dashboard step (or requires a
+  scoped API token); every deploy after that is automatic on merge.
+
 GitHub Actions does not deploy. It gates the merge, then verifies the live result.
 
 If you later prefer Actions-driven deploys, disable the platform Git integration in the same
