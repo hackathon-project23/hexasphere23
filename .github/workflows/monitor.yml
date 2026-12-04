@@ -1,0 +1,89 @@
+name: Monitor
+
+# Scheduled availability monitoring. On failure it opens (or updates) a single
+# tracking issue rather than retrying forever.
+# Skips cleanly while BACKEND_HEALTH_URL / FRONTEND_URL are unset.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Availability check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Backend health
+        id: backend
+        env:
+          URL: ${{ vars.BACKEND_HEALTH_URL }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -z "${URL:-}" ]; then
+            echo "::notice::BACKEND_HEALTH_URL not configured - skipping."; echo "state=skip" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$URL" || echo 000)
+          echo "backend HTTP $code"
+          if [ "$code" = "200" ]; then echo "state=ok" >> "$GITHUB_OUTPUT"; else echo "state=fail" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Frontend availability
+        id: frontend
+        env:
+          URL: ${{ vars.FRONTEND_URL }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -z "${URL:-}" ]; then
+            echo "::notice::FRONTEND_URL not configured - skipping."; echo "state=skip" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -L "$URL" || echo 000)
+          echo "frontend HTTP $code"
+          if [ "$code" = "200" ]; then echo "state=ok" >> "$GITHUB_OUTPUT"; else echo "state=fail" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Fail if any configured endpoint is down
+        if: steps.backend.outputs.state == 'fail' || steps.frontend.outputs.state == 'fail'
+        run: |
+          echo "::error::One or more configured endpoints are not healthy."
+          exit 1
+
+      - name: Open or update failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BACKEND: ${{ steps.backend.outputs.state }}
+          FRONTEND: ${{ steps.frontend.outputs.state }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          title="Monitoring: live endpoint check failing"
+          body=$(printf 'Automated availability check failed.\n\n- backend: `%s`\n- frontend: `%s`\n- run: %s/%s/actions/runs/%s\n- commit: `%s`\n\nDo not retry blindly: collect logs, find the root cause, then fix on a branch.\n' \
+            "$BACKEND" "$FRONTEND" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_SHA")
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "${number:-}" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+
+      - name: Close failure issue when healthy
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          title="Monitoring: live endpoint check failing"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "${number:-}" ]; then
+            gh issue close "$number" --comment "Endpoints healthy again as of $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+          fi

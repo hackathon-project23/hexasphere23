@@ -1,0 +1,69 @@
+name: Smoke
+
+# Verifies the live deployment after a merge to main, and on demand.
+# Endpoints come from repository variables so no URL is hardcoded:
+#   BACKEND_HEALTH_URL   e.g. https://api.example.onrender.com/health
+#   FRONTEND_URL         e.g. https://app.example.workers.dev
+# While those are unset the workflow reports a notice and passes.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Live smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Backend health
+        env:
+          URL: ${{ vars.BACKEND_HEALTH_URL }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -z "${URL:-}" ]; then
+            echo "::notice::BACKEND_HEALTH_URL is not configured - skipping backend smoke test."
+            exit 0
+          fi
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/backend.out -w '%{http_code}' --max-time 20 "$URL" || echo 000)
+            echo "attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              head -c 500 /tmp/backend.out; echo
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Backend health check failed after 6 attempts (last: $code)"
+          head -c 1000 /tmp/backend.out || true
+          exit 1
+
+      - name: Frontend availability
+        env:
+          URL: ${{ vars.FRONTEND_URL }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          if [ -z "${URL:-}" ]; then
+            echo "::notice::FRONTEND_URL is not configured - skipping frontend smoke test."
+            exit 0
+          fi
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/frontend.out -w '%{http_code}' --max-time 20 -L "$URL" || echo 000)
+            echo "attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "Frontend responded 200."
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Frontend availability check failed after 6 attempts (last: $code)"
+          exit 1

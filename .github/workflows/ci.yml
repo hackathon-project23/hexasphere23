@@ -1,0 +1,145 @@
+name: CI
+
+# Runs on every pull request and on pushes to main.
+# Stack-agnostic: each job activates only when the matching project files exist,
+# so this workflow keeps working from the first commit through the final demo.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    name: Detect stack
+    runs-on: ubuntu-latest
+    outputs:
+      node: ${{ steps.detect.outputs.node }}
+      python: ${{ steps.detect.outputs.python }}
+      lockfile: ${{ steps.detect.outputs.lockfile }}
+      any: ${{ steps.detect.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package.json ]; then echo "node=true" >> "$GITHUB_OUTPUT"; else echo "node=false" >> "$GITHUB_OUTPUT"; fi
+
+          if [ -f pnpm-lock.yaml ]; then lock=pnpm
+          elif [ -f yarn.lock ]; then lock=yarn
+          elif [ -f package-lock.json ]; then lock=npm
+          else lock=none
+          fi
+          echo "lockfile=$lock" >> "$GITHUB_OUTPUT"
+
+          if [ -f requirements.txt ] || [ -f pyproject.toml ]; then echo "python=true" >> "$GITHUB_OUTPUT"; else echo "python=false" >> "$GITHUB_OUTPUT"; fi
+
+          if [ -f package.json ] || [ -f requirements.txt ] || [ -f pyproject.toml ]; then echo "any=true" >> "$GITHUB_OUTPUT"; else echo "any=false" >> "$GITHUB_OUTPUT"; fi
+
+  node:
+    name: Node checks
+    needs: detect
+    if: needs.detect.outputs.node == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable pnpm
+        if: needs.detect.outputs.lockfile == 'pnpm'
+        uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: ${{ needs.detect.outputs.lockfile == 'npm' && 'npm' || needs.detect.outputs.lockfile == 'pnpm' && 'pnpm' || needs.detect.outputs.lockfile == 'yarn' && 'yarn' || '' }}
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ needs.detect.outputs.lockfile }}" in
+            pnpm) pnpm install --frozen-lockfile ;;
+            yarn) yarn install --frozen-lockfile ;;
+            npm)  npm ci ;;
+            *)    npm install ;;
+          esac
+
+      - name: Format check
+        run: npm run format:check --if-present
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        run: npm run typecheck --if-present
+
+      - name: Unit and integration tests
+        run: npm run test --if-present
+
+      - name: Build
+        run: npm run build --if-present
+
+      - name: Dependency audit (non-blocking)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+  python:
+    name: Python checks
+    needs: detect
+    if: needs.detect.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then pip install -e . || true; fi
+
+      - name: Lint
+        shell: bash
+        run: |
+          if python -c "import ruff" 2>/dev/null; then python -m ruff check .; else echo "ruff not installed - skipping"; fi
+
+      - name: Tests
+        shell: bash
+        run: |
+          if python -c "import pytest" 2>/dev/null; then python -m pytest -q; else echo "pytest not installed - skipping"; fi
+
+  summary:
+    name: CI result
+    needs: [detect, node, python]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summarise
+        shell: bash
+        run: |
+          echo "node=${{ needs.detect.outputs.node }} python=${{ needs.detect.outputs.python }} lockfile=${{ needs.detect.outputs.lockfile }}"
+          if [ "${{ needs.detect.result }}" != "success" ]; then
+            echo "::error::Stack detection failed - cannot trust downstream results"; exit 1
+          fi
+          if [ "${{ needs.detect.outputs.any }}" = "false" ]; then
+            echo "::notice::No application stack detected. CI is a no-op until package.json or Python project files exist."
+          fi
+          if [ "${{ needs.detect.outputs.node }}" = "true" ] && [ "${{ needs.node.result }}" != "success" ]; then
+            echo "::error::Node checks did not pass"; exit 1
+          fi
+          if [ "${{ needs.detect.outputs.python }}" = "true" ] && [ "${{ needs.python.result }}" != "success" ]; then
+            echo "::error::Python checks did not pass"; exit 1
+          fi
