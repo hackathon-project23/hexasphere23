@@ -70,7 +70,8 @@ jobs:
             echo "## Latest CI runs"
             echo
             gh run list --limit 8 --json displayTitle,status,conclusion,headBranch > /tmp/runs.json 2>/dev/null || echo '[]' > /tmp/runs.json
-            jq -r '.[] | "- \(.conclusion // .status) · \(.headBranch) · \(.displayTitle)"' /tmp/runs.json 2>/dev/null \
+            # gh reports conclusion as "" (not null) while a run is still in flight.
+            jq -r '.[] | "- " + (if (.conclusion // "") == "" then (.status // "unknown") else .conclusion end) + " · " + .headBranch + " · " + .displayTitle' /tmp/runs.json 2>/dev/null \
               || echo "- unavailable"
             echo
             echo "## Live endpoints"
