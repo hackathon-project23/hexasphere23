@@ -15,6 +15,9 @@
 - Built the CI/CD pipeline in `.github/workflows/` (validated with `actionlint` v1.7.12, 0 findings):
   `ci.yml`, `security.yml`, `smoke.yml`, `monitor.yml`, `status-report.yml`.
 - Documented the pipeline in `docs/AUTOMATION.md`; added `pipeline-automation` skill.
+- Verified the pipeline live on PR #1: CI, Security, and Status report all pass on the head
+  commit. CI correctly reports `skipping` for Node/Python until a stack exists, and the
+  status issue (#2) is generated from real GitHub data.
 
 ## Local developer environment
 
