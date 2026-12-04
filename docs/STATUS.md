@@ -25,6 +25,12 @@
 - Auto-merge enabled at repository level; `delete_branch_on_merge` enabled.
 - PR #1 merged via auto-merge (squash) into `main`; post-merge CI and Security passed and the
   feature branch was deleted automatically.
+- Cloudflare GitHub App access **verified**: `cloudflare-workers-and-pages` (installation
+  `188769077`) has exactly one selected repository, `hackathon-project23/hexasphere23`.
+- Cloudflare MCP server added to the global OpenCode config and authorized via OAuth; the
+  client reports `connected`. Granted scopes: `user:read`, `account:read`, `offline_access`.
+  One account visible: `Fa23-bai-023@cuiatk.edu.pk's Account`
+  (`a7e057b6ec96666dd05b1783530f9d58`).
 
 ## Local developer environment
 
@@ -44,16 +50,17 @@
 ## Blocked
 
 - **Problem statement** — required before architecture/product work.
-- **Cloudflare GitHub App repository access** — installed at org level with "selected
-  repositories"; `hexasphere23` inclusion not yet verified (GitHub sudo-mode prompt timed out).
-- **Cloudflare MCP** — not installed/authorized yet.
+- **Cloudflare MCP scope** — connected via OAuth with `user:read` and `account:read` only.
+  Reading Pages/Workers requires the broader "Read only" scope at consent time, and creating
+  projects requires write access. Deploys do not depend on this token.
 - **Deploy automation armed but inert** — no Render service or Cloudflare project exists, and
   `BACKEND_HEALTH_URL` / `FRONTEND_URL` are unset. Smoke and monitor skip with a notice.
 
 ## Next actions
 
 1. Obtain the official problem statement and judging criteria.
-2. Verify Cloudflare GitHub App repo access (manual sudo verification or org settings).
-3. Complete Cloudflare MCP install + OAuth (already approved in principle).
-4. Produce requirements, MVP scope, and implementation roadmap.
-5. Select stack and record ADRs, then add real `lint`/`test`/`build` scripts so CI activates.
+2. Produce requirements, MVP scope, and implementation roadmap.
+3. Select stack and record ADRs, then add real `lint`/`test`/`build` scripts so CI activates.
+4. Create the Cloudflare Worker/Pages project once the app exists (dashboard click or a
+   scoped API token); every later deploy is automatic on merge.
+5. Create the Render service after approval; then set `BACKEND_HEALTH_URL` and `FRONTEND_URL`.
