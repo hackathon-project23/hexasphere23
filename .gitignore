@@ -1,0 +1,39 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+.pnpm-store/
+vendor/
+
+# Build output
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Local databases and data
+*.sqlite
+*.sqlite3
+*.db
+data/
+
+# Logs and caches
+*.log
+.cache/
+.turbo/
+.wrangler/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
