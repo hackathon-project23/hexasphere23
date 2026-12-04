@@ -70,7 +70,7 @@ jobs:
             echo "## Latest CI runs"
             echo
             gh run list --limit 8 --json displayTitle,status,conclusion,headBranch,createdAt \
-              --jq '.[] | "- \(if .conclusion == null then .status else .conclusion end) · \(.headBranch) · \(.displayTitle)"' 2>/dev/null \
+              --jq '.[] | "- \(.conclusion // .status) · \(.headBranch) · \(.displayTitle)"' 2>/dev/null \
               || echo "- unavailable"
             echo
             echo "## Live endpoints"
