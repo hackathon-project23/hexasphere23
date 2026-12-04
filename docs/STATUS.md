@@ -2,7 +2,7 @@
 
 - Date: 2026-12-04
 - Phase: **0 — Discovery and requirements**
-- Branch: `chore/project-foundation`
+- Branch: `main` (protected; changes land via pull request)
 - Deployment: none
 
 ## Completed
@@ -18,6 +18,13 @@
 - Verified the pipeline live on PR #1: CI, Security, and Status report all pass on the head
   commit. CI correctly reports `skipping` for Node/Python until a stack exists, and the
   status issue (#2) is generated from real GitHub data.
+- Repository made public, which unlocked GitHub's enforcement features.
+- `main` branch protection enabled and verified: pull request required, `CI result` and
+  `Secret scan (gitleaks)` must pass, branch must be up to date, force pushes and deletions
+  blocked, conversation resolution required, admins may override in an emergency.
+- Auto-merge enabled at repository level; `delete_branch_on_merge` enabled.
+- PR #1 merged via auto-merge (squash) into `main`; post-merge CI and Security passed and the
+  feature branch was deleted automatically.
 
 ## Local developer environment
 
@@ -42,8 +49,6 @@
 - **Cloudflare MCP** — not installed/authorized yet.
 - **Deploy automation armed but inert** — no Render service or Cloudflare project exists, and
   `BACKEND_HEALTH_URL` / `FRONTEND_URL` are unset. Smoke and monitor skip with a notice.
-- **Branch protection unavailable** — private repo on a free plan; GitHub rejects rulesets.
-  Merge enforcement is manual until this is resolved.
 
 ## Next actions
 

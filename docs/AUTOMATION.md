@@ -135,14 +135,23 @@ No automation here bypasses these. A human must approve:
 - Organization-level permission changes.
 - Public exposure of an internal service.
 
-## Known limitation: branch protection
+## Branch protection
 
-The repository is **private on a free plan**, so GitHub rejects branch protection and
-rulesets (`403: Upgrade to GitHub Pro or make this repository public`). Until that changes,
-"auto-merge only when checks pass" cannot be enforced server-side.
+`main` is protected (enabled once the repository became public):
 
-Current behaviour: checks appear on the PR and must be read before merging. The reviewer is
-the enforcement mechanism. Options to fix it properly are recorded in `docs/STATUS.md`.
+- Pull request required; direct pushes are rejected.
+- Required checks: `CI result` and `Secret scan (gitleaks)`.
+- Branch must be up to date with `main` before merging.
+- Force pushes and branch deletion are blocked.
+- Conversation resolution is required.
+- Admin enforcement is **off**, so an administrator can override in a genuine emergency.
+  Overriding is an incident, not a shortcut: record why in the PR.
+
+Auto-merge (squash) is enabled at repository level, so a PR that passes its checks merges
+itself. `delete_branch_on_merge` is enabled, so merged branches are cleaned up automatically.
+
+To change the required checks, edit the protection rule — do not disable it to land a
+failing change.
 
 ## Adding the stack
 

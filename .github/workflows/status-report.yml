@@ -21,8 +21,10 @@ permissions:
   actions: read
 
 concurrency:
+  # Never cancel a report: a pull-request event and a push to main can arrive together.
+  # Serialising keeps both runs alive and avoids two runs creating duplicate issues.
   group: status-report
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   report:
